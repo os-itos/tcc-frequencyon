@@ -263,7 +263,20 @@ python -m venv .venv
 pip install dlib-20.0.99-cp314-cp314-win_amd64.whl
 
 pip install -r requirements.txt
+
+# face_recognition sem dependências (senão o pip tenta compilar o pacote "dlib")
+pip install --no-deps face_recognition
 ```
+
+### Deploy no Azure App Service
+
+O `face_recognition` depende do pacote `dlib`, que não tem versão pré-compilada para Linux; por isso ele fica fora do `requirements.txt` (o `dlib-bin` já fornece o `dlib`). No portal do Azure, em *Configurações → Variáveis de ambiente*, adicione:
+
+| Nome | Valor |
+| --- | --- |
+| `POST_BUILD_COMMAND` | `pip install --no-deps face_recognition` |
+
+Mantenha também `SCM_DO_BUILD_DURING_DEPLOYMENT=true`. Se a biblioteca não carregar, o motivo real aparece no log do App Service (`[face_service] face_recognition não carregou -> ...`) e na mensagem de erro do totem.
 
 ### Execução
 
