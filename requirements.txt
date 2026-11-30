@@ -8,6 +8,9 @@ opencv-python-headless
 dlib-bin
 face_recognition_models
 setuptools<81
-face_recognition
+# face_recognition NÃO fica aqui: ele exige o pacote "dlib", que não tem versão
+# pré-compilada para Linux e faria o Azure tentar compilar o dlib (falha/estoura tempo).
+# Ele é instalado sem dependências pelo POST_BUILD_COMMAND do Azure (ver README).
+click
 reportlab
 gunicorn

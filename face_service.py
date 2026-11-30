@@ -8,10 +8,13 @@ from collections import OrderedDict, deque
 import cv2
 import numpy as np
 
+ERRO_IMPORT_FACE = ""
 try:
     import face_recognition
-except ImportError:  # permite subir o site sem a lib (o totem fica indisponível)
+except Exception as e:  # permite subir o site sem a lib (o totem fica indisponível)
     face_recognition = None
+    ERRO_IMPORT_FACE = f"{type(e).__name__}: {e}"
+    print(f"[face_service] face_recognition não carregou -> {ERRO_IMPORT_FACE}", flush=True)
 
 from database import db, Aluno, Professor, registrar_presenca_totem, agora_local, hoje_local
 
@@ -72,7 +75,7 @@ def encoding_de_imagens(jpegs):
     """Encoding médio de várias fotos JPEG (cadastro de rosto do professor pela câmera do admin).
     Devolve (encoding, melhor_frame_bgr) ou (None, motivo)."""
     if face_recognition is None:
-        return None, "Biblioteca face_recognition não instalada."
+        return None, f"Biblioteca face_recognition não instalada. ({ERRO_IMPORT_FACE})"
     achados, melhor = [], None
     for jpeg in jpegs:
         frame = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
@@ -439,7 +442,7 @@ class Totem:
             if time.time() - self._ultima_tentativa < 5:   # não martela uma câmera com erro
                 return
             if face_recognition is None:
-                self.erro = "Biblioteca face_recognition não instalada."
+                self.erro = f"Biblioteca face_recognition não instalada. ({ERRO_IMPORT_FACE})"
                 return
             self._ultima_tentativa = time.time()
             self.iniciando = True

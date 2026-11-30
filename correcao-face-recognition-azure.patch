@@ -1,0 +1,52 @@
+diff --git a/face_service.py b/face_service.py
+index ca6975c..6365ba6 100644
+--- a/face_service.py
++++ b/face_service.py
+@@ -8,10 +8,13 @@ from collections import OrderedDict, deque
+ import cv2
+ import numpy as np
+ 
++ERRO_IMPORT_FACE = ""
+ try:
+     import face_recognition
+-except ImportError:  # permite subir o site sem a lib (o totem fica indisponível)
++except Exception as e:  # permite subir o site sem a lib (o totem fica indisponível)
+     face_recognition = None
++    ERRO_IMPORT_FACE = f"{type(e).__name__}: {e}"
++    print(f"[face_service] face_recognition não carregou -> {ERRO_IMPORT_FACE}", flush=True)
+ 
+ from database import db, Aluno, Professor, registrar_presenca_totem, agora_local, hoje_local
+ 
+@@ -72,7 +75,7 @@ def encoding_de_imagens(jpegs):
+     """Encoding médio de várias fotos JPEG (cadastro de rosto do professor pela câmera do admin).
+     Devolve (encoding, melhor_frame_bgr) ou (None, motivo)."""
+     if face_recognition is None:
+-        return None, "Biblioteca face_recognition não instalada."
++        return None, f"Biblioteca face_recognition não instalada. ({ERRO_IMPORT_FACE})"
+     achados, melhor = [], None
+     for jpeg in jpegs:
+         frame = cv2.imdecode(np.frombuffer(jpeg, np.uint8), cv2.IMREAD_COLOR)
+@@ -439,7 +442,7 @@ class Totem:
+             if time.time() - self._ultima_tentativa < 5:   # não martela uma câmera com erro
+                 return
+             if face_recognition is None:
+-                self.erro = "Biblioteca face_recognition não instalada."
++                self.erro = f"Biblioteca face_recognition não instalada. ({ERRO_IMPORT_FACE})"
+                 return
+             self._ultima_tentativa = time.time()
+             self.iniciando = True
+diff --git a/requirements.txt b/requirements.txt
+index 6bd89d5..a5f1b7b 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -8,6 +8,9 @@ opencv-python-headless
+ dlib-bin
+ face_recognition_models
+ setuptools<81
+-face_recognition
++# face_recognition NÃO fica aqui: ele exige o pacote "dlib", que não tem versão
++# pré-compilada para Linux e faria o Azure tentar compilar o dlib (falha/estoura tempo).
++# Ele é instalado sem dependências pelo POST_BUILD_COMMAND do Azure (ver README).
++click
+ reportlab
+ gunicorn
