@@ -8,7 +8,7 @@
     <link href="{{ url_for('static', filename='css/admin.css') }}" rel="stylesheet">
     {% block extra_css %}{% endblock %}
 </head>
-<body data-fo-sem-tema>
+<body>
     <div class="veu d-lg-none" id="veu"></div>
 
     <div class="d-flex h-100">
@@ -26,18 +26,20 @@
                     <a href="{{ url_for('admin.alunos') }}" data-rota="/admin/alunos"><span class="ic"><i class="fa-solid fa-user-graduate"></i></span> Alunos</a>
                     <a href="{{ url_for('admin.professores') }}" data-rota="/admin/professores"><span class="ic"><i class="fa-solid fa-chalkboard-user"></i></span> Professores</a>
                     <a href="{{ url_for('admin.turmas') }}" data-rota="/admin/turmas"><span class="ic"><i class="fa-solid fa-layer-group"></i></span> Turmas</a>
+                    <a href="{{ url_for('admin.horarios') }}" data-rota="/admin/horarios"><span class="ic"><i class="fa-solid fa-clock"></i></span> Horários</a>
                 </nav>
 
                 <div class="menu-titulo">Análises</div>
                 <nav class="nav-lateral">
                     <a href="{{ url_for('admin.relatorios') }}" data-rota="/admin/relatorios"><span class="ic"><i class="fa-solid fa-chart-line"></i></span> Relatórios</a>
                     <a href="{{ url_for('admin.risco_evasao') }}" data-rota="/admin/risco-evasao"><span class="ic"><i class="fa-solid fa-triangle-exclamation"></i></span> Risco de evasão</a>
-                    <a href="{{ url_for('reconhecimento.pagina_totem') }}" target="_blank" rel="noopener"><span class="ic"><i class="fa-solid fa-camera"></i></span> Abrir totem <i class="bi bi-box-arrow-up-right ms-auto small"></i></a>
+                    <a href="{{ url_for('admin.totens') }}" data-rota="/admin/totens"><span class="ic"><i class="fa-solid fa-tablet-screen-button"></i></span> Totens</a>
+                    <a href="{{ url_for('admin.auditoria') }}" data-rota="/admin/auditoria"><span class="ic"><i class="fa-solid fa-clock-rotate-left"></i></span> Auditoria</a>
                 </nav>
             </div>
 
             <div class="perfil-rodape d-flex align-items-center gap-2">
-                {% if usuario.foto %}
+                {% if usuario.foto | foto_existe %}
                     <img src="{{ usuario.foto }}" alt="{{ usuario.nome }}" class="avatar-fo">
                 {% else %}
                     <span class="avatar-fo">{{ usuario.nome | inicial }}</span>
@@ -68,11 +70,17 @@
                         <kbd class="d-none d-xl-inline">/</kbd>
                     </div>
                     <span class="chip-data d-none d-xl-inline-flex align-items-center gap-2"><i class="bi bi-calendar3"></i> <span id="dataHoje"></span></span>
-                    <button type="button" class="fo-theme-btn" data-fo-theme-toggle></button>
                 </div>
             </header>
 
             <main class="conteudo">
+                {# mensagens de todas as telas do painel (viram toast no script abaixo) #}
+                {% for category, message in get_flashed_messages(with_categories=true) %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show small" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" aria-label="Fechar" data-bs-dismiss="alert"></button>
+                </div>
+                {% endfor %}
                 {% block content %}{% endblock %}
             </main>
         </div>
@@ -135,6 +143,15 @@
                 }
             });
         })();
+
+        // linha de aluno: clicar em qualquer parte abre o painel dele (botões e formulários da linha continuam normais)
+        document.querySelectorAll('tr[data-href]').forEach((tr) => {
+            tr.addEventListener('click', (e) => {
+                if (e.target.closest('a, button, form, input, select, label')) return;
+                if (e.ctrlKey || e.metaKey) window.open(tr.dataset.href, '_blank');
+                else window.location = tr.dataset.href;
+            });
+        });
 
         // mensagens flash também aparecem como toast
         document.querySelectorAll('main.conteudo .alert-dismissible').forEach((a) => {

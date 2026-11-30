@@ -8,19 +8,32 @@
     <link href="{{ url_for('static', filename='css/aluno.css') }}" rel="stylesheet">
 </head>
 <body>
-{% set url_voltar = url_for('admin.alunos') if visao == 'admin' else url_for('logout') %}
+{% set url_voltar = (voltar or url_for('admin.alunos')) if visao == 'admin' else url_for('logout') %}
 {% set texto_voltar = 'Voltar' if visao == 'admin' else 'Sair' %}
 {% set icone_voltar = 'bi-arrow-left-circle' if visao == 'admin' else 'bi-box-arrow-left' %}
 {% set url_exportar = url_for('admin.exportar_aluno', id=aluno.id) if visao == 'admin' else url_for('aluno.exportar') %}
 
+{% if visao == 'admin' %}
+<!-- admin vendo o painel do aluno: deixa claro de quem é a tela e como voltar -->
+<div class="faixa-admin sticky-top">
+    <div class="container-xl d-flex flex-wrap align-items-center justify-content-between gap-2 py-2">
+        <div class="d-flex align-items-center gap-2 small">
+            <i class="bi bi-eye-fill"></i>
+            <span>Você está vendo o painel de <b>{{ aluno.nome }}</b> como o aluno vê{% if aluno.turma %} &middot; {{ aluno.turma.nome }}{% endif %} &middot; matrícula {{ aluno.matricula }}</span>
+        </div>
+        <a href="{{ url_voltar }}" class="btn btn-light btn-sm py-0 px-3 fw-semibold"><i class="bi bi-arrow-left me-1"></i> Voltar ao painel administrativo</a>
+    </div>
+</div>
+{% endif %}
+
 <!-- ================= TOPO ================= -->
-<header class="topo sticky-top">
+<header class="topo {{ 'sticky-top' if visao != 'admin' }}">
     <div class="container-xl py-2">
         <!-- desktop -->
         <div class="d-none d-lg-flex align-items-center justify-content-between">
             <div class="dropdown">
                 <button class="marca-chip btn p-0 px-2 py-1" data-bs-toggle="dropdown" aria-expanded="false">
-                    <span class="marca-icone"><i class="bi bi-person-badge"></i></span>
+                    <span class="marca-icone"><i class="bi bi-person-bounding-box"></i></span>
                     <span class="marca">Frequency<span>ON</span></span>
                     <i class="bi bi-chevron-down small text-muted"></i>
                 </button>
@@ -40,7 +53,6 @@
                 <a href="{{ url_exportar }}" class="btn btn-primary btn-sm px-3">
                     <i class="bi bi-box-arrow-up me-1"></i> Exportar conteúdo
                 </a>
-                <button type="button" class="fo-theme-btn pequeno" data-fo-theme-toggle></button>
             </div>
         </div>
 
@@ -81,14 +93,23 @@
       {% endfor %}
     {% endwith %}
 
+    {% if total_aulas and frequencia < alerta_frequencia %}
+    <!-- RF20: aviso de frequência perto do mínimo -->
+    <div class="alert {{ 'alert-danger' if frequencia < 75 else 'alert-warning' }} d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+        <div><b>{{ 'Sua frequência está abaixo do mínimo' if visao == 'aluno' else 'Frequência abaixo do mínimo' if frequencia < 75 else 'Frequência perto do mínimo' }}: {{ frequencia }}%.</b>
+            O mínimo exigido é 75%.{% if visao == 'aluno' %} Se alguma falta tiver motivo, envie uma justificativa.{% endif %}</div>
+    </div>
+    {% endif %}
+
     <div class="row g-4">
         <!-- ============ COLUNA ESQUERDA ============ -->
         <div class="col-12 col-lg-4 d-flex flex-column gap-4">
             <!-- perfil -->
-            <div class="card-fo fo-glass p-4" data-fo-reveal>
+            <div class="card-fo fo-glass p-4">
                 <div class="row g-4 align-items-center">
                     <div class="col-12 col-md-6 col-lg-12 text-center">
-                        {% if aluno.foto %}
+                        {% if aluno.foto | foto_existe %}
                             <img src="{{ aluno.foto }}" alt="Foto de {{ aluno.nome }}" class="foto-aluno mb-3">
                         {% else %}
                             <div class="foto-iniciais mx-auto mb-3">{{ aluno.nome.split()[:2]|map('first')|join|upper }}</div>
@@ -108,8 +129,10 @@
                 </div>
             </div>
 
+            {% if aluno.turma %}{% with turma=aluno.turma, estilo_card='card-fo fo-glass p-4' %}{% include 'componentes/grade_turma.html' %}{% endwith %}{% endif %}
+
             <!-- frequência geral -->
-            <div class="card-fo fo-glass p-4" data-fo-reveal>
+            <div class="card-fo fo-glass p-4">
                 {% set nivel_freq = 'bom' if frequencia >= 75 else ('medio' if frequencia >= 50 else 'ruim') %}
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <div>
@@ -124,7 +147,7 @@
                         {% endif %}
                     </div>
                     <div class="frequencia-anel {{ nivel_freq }}" style="--p: {{ frequencia }}" title="Presenças + atrasos">
-                        <span data-countup>{{ frequencia }}%</span>
+                        <span>{{ frequencia }}%</span>
                     </div>
                 </div>
 
@@ -138,24 +161,24 @@
                     <div class="indicador">
                         <span class="icone presente"><i class="bi bi-check-lg"></i></span>
                         <div><div class="titulo">Presenças</div><small>Aulas assistidas</small></div>
-                        <span class="pct text-success" data-countup>{{ pct_presenca }}%</span>
+                        <span class="pct text-success">{{ pct_presenca }}%</span>
                     </div>
                     <div class="indicador">
                         <span class="icone falta"><i class="bi bi-x-lg"></i></span>
                         <div><div class="titulo">Faltas</div><small>Ausências registradas</small></div>
-                        <span class="pct text-danger" data-countup>{{ pct_falta }}%</span>
+                        <span class="pct text-danger">{{ pct_falta }}%</span>
                     </div>
                     <div class="indicador">
                         <span class="icone atraso"><i class="bi bi-clock"></i></span>
                         <div><div class="titulo">Atrasos</div><small>Entradas com atraso</small></div>
-                        <span class="pct text-warning" data-countup>{{ pct_atraso }}%</span>
+                        <span class="pct text-warning">{{ pct_atraso }}%</span>
                     </div>
                 </div>
             </div>
 
             <!-- justificativas -->
             {% if aluno.justificativas or visao == 'aluno' %}
-            <div class="card-fo fo-glass p-4" data-fo-reveal>
+            <div class="card-fo fo-glass p-4">
                 <div class="d-flex align-items-center justify-content-between mb-3">
                     <h2 class="h6 fw-bold mb-0">Justificativas</h2>
                     {% if visao == 'aluno' %}
@@ -173,10 +196,12 @@
                     <div class="text-muted mt-1">{{ j.motivo }}</div>
                     {% if visao == 'admin' and j.status == 'pendente' %}
                     <div class="d-flex gap-2 mt-2">
-                        <form method="POST" action="{{ url_for('admin.responder_justificativa', id=j.id, acao='aceita') }}">
+                        <form method="POST" action="{{ url_for('admin.responder_justificativa', id=j.id, acao='aceita', voltar=voltar) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-success btn-sm py-0"><i class="bi bi-check-lg"></i> Aceitar</button>
                         </form>
-                        <form method="POST" action="{{ url_for('admin.responder_justificativa', id=j.id, acao='recusada') }}">
+                        <form method="POST" action="{{ url_for('admin.responder_justificativa', id=j.id, acao='recusada', voltar=voltar) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button class="btn btn-outline-danger btn-sm py-0"><i class="bi bi-x-lg"></i> Recusar</button>
                         </form>
                     </div>
@@ -191,7 +216,7 @@
 
         <!-- ============ COLUNA DIREITA: HISTÓRICO ============ -->
         <div class="col-12 col-lg-8">
-            <div class="card-fo fo-glass" data-fo-reveal>
+            <div class="card-fo fo-glass">
                 <div class="p-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-2 border-bottom">
                     <div>
                         <h2 class="h6 fw-bold mb-0">Histórico de aulas</h2>
@@ -277,6 +302,7 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 rounded-4">
             <form method="POST" action="{{ url_for('aluno.justificar') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-header border-0">
                     <h5 class="modal-title h6 fw-bold" id="tituloJustificar"><i class="bi bi-file-earmark-text text-primary me-1"></i> Justificar falta</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fechar"></button>
